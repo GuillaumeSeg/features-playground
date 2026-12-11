@@ -1,3 +1,11 @@
+<table align="right" border="0" cellpadding="6" cellspacing="0">
+  <tr>
+    <td bgcolor="#0c1110">
+      <img src="./assets/eye-hack.png" alt="Eye Hack logo" width="72">
+    </td>
+  </tr>
+</table>
+
 # Features Playground — CNN Feature Map Explorer
 
 A small visual project exploring how a convolutional neural network processes
@@ -10,14 +18,9 @@ this as a model benchmark.
 
 ## Live demo
 
-Not published yet. After enabling GitHub Pages, add the URL here. For a project
-repository, the address usually looks like:
+[Open the live site](https://guillaumeseg.github.io/features-playground/).
 
-`https://<your-github-username>.github.io/<repository-name>/`
-
-In GitHub, open the repository's **Settings → Pages**, choose **Deploy from a
-branch**, select the `main` branch and the `/ (root)` folder, then save. GitHub
-will show the published URL in the Pages settings.
+The site is hosted with GitHub Pages using GitHub's default project-site URL.
 
 ## What the project shows
 
