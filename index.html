@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    name="description"
+    content="A visual, layer-by-layer exploration of a CNN trained on CIFAR-10."
+  >
+  <title>Feature Maps Playground — Inside a CNN</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #0c1110;
+      --panel: #131b18;
+      --border: #2b3932;
+      --text: #edf2eb;
+      --muted: #9eaaa1;
+      --accent: #b8d982;
+      --accent-dim: #263520;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% 0%, #1c2a20 0, transparent 48%),
+        var(--page);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .topline {
+      padding: 28px 0 16px;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .hero {
+      padding: 34px 0 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow,
+    .stat-label,
+    .section-label {
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      max-width: 820px;
+      margin: 10px 0 0;
+      font-size: clamp(2.2rem, 6vw, 4.4rem);
+      line-height: 1.02;
+      letter-spacing: -0.05em;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .intro {
+      max-width: 700px;
+      margin: 20px 0 0;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 26px 0;
+    }
+
+    .stat {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #111815;
+    }
+
+    .stat-value {
+      display: block;
+      margin-top: 5px;
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 24px 0 38px;
+    }
+
+    nav a {
+      padding: 8px 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    nav a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .sample {
+      margin-bottom: 32px;
+      padding: clamp(18px, 3vw, 30px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: linear-gradient(145deg, #151e1a, #101614);
+      scroll-margin-top: 20px;
+    }
+
+    .sample-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sample-title {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .sample-title h2 {
+      margin: 3px 0 0;
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
+    }
+
+    .logo-chip {
+      display: grid;
+      width: 60px;
+      height: 60px;
+      place-items: center;
+    }
+
+    .logo-chip img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0.58;
+    }
+
+    .prediction {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 230px;
+      padding: 12px 16px;
+      border: 1px solid #536a3c;
+      border-radius: 12px;
+      background: var(--accent-dim);
+    }
+
+    .prediction .logo-chip {
+      display: grid;
+      flex: 0 0 60px;
+    }
+
+    .prediction-copy {
+      flex: 1;
+      text-align: right;
+    }
+
+    .prediction span,
+    .prediction small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .prediction strong {
+      display: block;
+      color: var(--accent);
+      font-size: 1.25rem;
+      letter-spacing: 0.06em;
+    }
+
+    .section {
+      padding-top: 26px;
+    }
+
+    .section h3 {
+      margin: 0 0 14px;
+      font-size: 1rem;
+    }
+
+    .section-number {
+      margin-right: 8px;
+      color: var(--accent);
+      font-family: ui-monospace, monospace;
+    }
+
+    figure {
+      min-width: 0;
+      margin: 0;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 7px;
+      background: #0a0d0b;
+    }
+
+    figure figcaption {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .input-image {
+      display: grid;
+      min-height: 230px;
+      place-items: center;
+    }
+
+    .input-image img {
+      width: auto;
+      max-width: 100%;
+      max-height: 210px;
+      object-fit: contain;
+    }
+
+    .pixel-image img {
+      width: 160px;
+      image-rendering: pixelated;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .map-grid figure > img {
+      image-rendering: pixelated;
+    }
+
+    .layer-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 12px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .layer-heading strong {
+      color: var(--accent);
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+    }
+
+    .layer-heading span {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .dense-chart img {
+      width: 100%;
+    }
+
+    .dense-chart a {
+      color: var(--accent);
+      font-size: 0.8rem;
+    }
+
+    .note {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    footer {
+      padding: 10px 0 36px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    @media (max-width: 700px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .sample-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .prediction {
+        text-align: left;
+      }
+
+      .prediction-copy {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .page {
+        width: min(100% - 20px, 1120px);
+      }
+
+      .input-grid,
+      .map-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="topline">Visual Lab / CNN / CIFAR-10</div>
+
+    <header class="hero">
+      <div class="eyebrow">A layer-by-layer visual exploration</div>
+      <h1>-~ Inside a <span>CNN</span> ~-</h1>
+      <h2>Features Playground</h2>
+      <p class="intro">
+        Follow the activations of a CIFAR-10 classifier as it processes the
+        test images, from the original input to its class probabilities.
+      </p>
+    </header>
+
+    <section class="stats" aria-label="Model overview">
+      <div class="stat">
+        <span class="stat-label">Architecture</span>
+        <span class="stat-value">CNN</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Parameters</span>
+        <span class="stat-value">545,098</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Input</span>
+        <span class="stat-value">32 × 32 RGB</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Classes</span>
+        <span class="stat-value">CIFAR-10</span>
+      </div>
+    </section>
+
+    <nav aria-label="Jump to a test sample">
+      <a href="#deer">Test 001 — Deer</a>
+      <a href="#frog">Test 002 — Frog</a>
+    </nav>
+
+    <main>
+      <article class="sample" id="deer">
+        <header class="sample-header">
+          <div>
+            <div class="eyebrow">Test sample 01 / CIFAR-10</div>
+            <div class="sample-title">
+              <h2>Deer</h2>
+            </div>
+          </div>
+          <div class="prediction">
+            <span class="logo-chip">
+              <img src="assets/eye-hack.png" alt="Eye Hack logo">
+            </span>
+            <div class="prediction-copy">
+              <span>Predicted class</span>
+              <strong>DEER</strong>
+              <small>Softmax score · 99.7%</small>
+            </div>
+          </div>
+        </header>
+
+        <section class="section">
+          <h3><span class="section-number">01</span>Input preparation</h3>
+          <div class="input-grid">
+            <figure class="input-image">
+              <img src="assets/inputs/deer_original.png" alt="Original deer image" loading="lazy">
+              <figcaption>Original image</figcaption>
+            </figure>
+            <figure class="input-image pixel-image">
+              <img src="assets/generated/deer/deer_input_32x32.png" alt="Deer image cropped and resized to 32 by 32 pixels" loading="lazy">
+              <figcaption>Model input · 32 × 32</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section">
+          <h3><span class="section-number">02</span>Convolutional feature maps</h3>
+          <div class="map-grid">
+            <figure>
+              <div class="layer-heading"><strong>CONVOLUTION 1</strong><span>32 maps · 32 × 32</span></div>
+              <img src="assets/generated/deer/deer_conv1_maps.png" alt="Deer feature maps after convolution layer 1" loading="lazy">
+              <figcaption>Early responses to local visual patterns, edges, and color transitions.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>RELU 1</strong><span>32 maps · 32 × 32</span></div>
+              <img src="assets/generated/deer/deer_relu1_maps.png" alt="Deer feature maps after ReLU layer 1" loading="lazy">
+              <figcaption>Negative activations are set to zero; positive responses remain.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>MAX POOLING 1</strong><span>32 maps · 16 × 16</span></div>
+              <img src="assets/generated/deer/deer_maxpool1_maps.png" alt="Deer feature maps after max pooling layer 1" loading="lazy">
+              <figcaption>Downsamples each map while retaining local maximum responses. Keep the essentials.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>CONVOLUTION 2</strong><span>64 maps · 16 × 16</span></div>
+              <img src="assets/generated/deer/deer_conv2_maps.png" alt="Deer feature maps after convolution layer 2" loading="lazy">
+              <figcaption>Textures, local motifs, simple shapes.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>RELU 2</strong><span>64 maps · 16 × 16</span></div>
+              <img src="assets/generated/deer/deer_relu2_maps.png" alt="Deer feature maps after ReLU layer 2" loading="lazy">
+              <figcaption>Negative activations are set to zero; positive responses remain. The maps that light up = what the network 'sees' in the image. example : Wood of the deer → map 9.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>MAX POOLING 2</strong><span>64 maps · 8 × 8</span></div>
+              <img src="assets/generated/deer/deer_maxpool2_maps.png" alt="Deer feature maps after max pooling layer 2" loading="lazy">
+              <figcaption>Reduces each map to 8 × 8 before the dense layers. We see what's truly excites the model.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section dense-chart">
+          <h3><span class="section-number">03</span>Dense-layer activations and probabilities</h3>
+          <figure>
+            <a href="assets/generated/deer/deer_dense_activations.png" target="_blank" rel="noreferrer">
+              <img src="assets/generated/deer/deer_dense_activations.png" alt="Dense-layer activations and class probabilities for the deer image" loading="lazy">
+            </a>
+            <figcaption>Each bar = a composite 'concept'. The strongest ones encode: silhouette, orientation, skin texture, wood. Ant then the prediction. Click the chart to open it full size.</figcaption>
+          </figure>
+        </section>
+      </article>
+
+      <article class="sample" id="frog">
+        <header class="sample-header">
+          <div>
+            <div class="eyebrow">Test sample 02 / CIFAR-10</div>
+            <div class="sample-title">
+              <h2>Frog</h2>
+            </div>
+          </div>
+          <div class="prediction">
+            <span class="logo-chip">
+              <img src="assets/eye-hack.png" alt="Eye Hack logo">
+            </span>
+            <div class="prediction-copy">
+              <span>Predicted class</span>
+              <strong>FROG</strong>
+              <small>Softmax score · 100.0%</small>
+            </div>
+          </div>
+        </header>
+
+        <section class="section">
+          <h3><span class="section-number">01</span>Input preparation</h3>
+          <div class="input-grid">
+            <figure class="input-image">
+              <img src="assets/inputs/frog_original.webp" alt="Original frog image" loading="lazy">
+              <figcaption>Original image</figcaption>
+            </figure>
+            <figure class="input-image pixel-image">
+              <img src="assets/generated/frog/frog_input_32x32.png" alt="Frog image cropped and resized to 32 by 32 pixels" loading="lazy">
+              <figcaption>Model input · 32 × 32</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section">
+          <h3><span class="section-number">02</span>Convolutional feature maps</h3>
+          <div class="map-grid">
+            <figure>
+              <div class="layer-heading"><strong>CONVOLUTION 1</strong><span>32 maps · 32 × 32</span></div>
+              <img src="assets/generated/frog/frog_conv1_maps.png" alt="Frog feature maps after convolution layer 1" loading="lazy">
+              <figcaption>Early responses to local visual patterns, edges, and color transitions.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>RELU 1</strong><span>32 maps · 32 × 32</span></div>
+              <img src="assets/generated/frog/frog_relu1_maps.png" alt="Frog feature maps after ReLU layer 1" loading="lazy">
+              <figcaption>Negative activations are set to zero; positive responses remain.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>MAX POOLING 1</strong><span>32 maps · 16 × 16</span></div>
+              <img src="assets/generated/frog/frog_maxpool1_maps.png" alt="Frog feature maps after max pooling layer 1" loading="lazy">
+              <figcaption>Downsamples each map while retaining local maximum responses. Keep the essentials.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>CONVOLUTION 2</strong><span>64 maps · 16 × 16</span></div>
+              <img src="assets/generated/frog/frog_conv2_maps.png" alt="Frog feature maps after convolution layer 2" loading="lazy">
+              <figcaption>Textures, local motifs, simple shapes.</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>RELU 2</strong><span>64 maps · 16 × 16</span></div>
+              <img src="assets/generated/frog/frog_relu2_maps.png" alt="Frog feature maps after ReLU layer 2" loading="lazy">
+              <figcaption>Negative activations are set to zero; positive responses remain. The maps that light up = what the network 'sees' in the image. example : granular texture of the frog</figcaption>
+            </figure>
+            <figure>
+              <div class="layer-heading"><strong>MAX POOLING 2</strong><span>64 maps · 8 × 8</span></div>
+              <img src="assets/generated/frog/frog_maxpool2_maps.png" alt="Frog feature maps after max pooling layer 2" loading="lazy">
+              <figcaption>Reduces each map to 8 × 8 before the dense layers. We see what's truly excites the model.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section dense-chart">
+          <h3><span class="section-number">03</span>Dense-layer activations and probabilities</h3>
+          <figure>
+            <a href="assets/generated/frog/frog_dense_activations.png" target="_blank" rel="noreferrer">
+              <img src="assets/generated/frog/frog_dense_activations.png" alt="Dense-layer activations and class probabilities for the frog image" loading="lazy">
+            </a>
+            <figcaption>Each bar = a composite 'concept'. The strongest ones encode: silhouette, orientation, skin texture, wood. Ant then the prediction. Click the chart to open it full size.</figcaption>
+          </figure>
+        </section>
+      </article>
+    </main>
+
+    <footer>
+      Built with PyTorch · Visualizations generated locally ·
+      Softmax scores describe these sample predictions, not overall model accuracy.
+    </footer>
+  </div>
+</body>
+</html>
